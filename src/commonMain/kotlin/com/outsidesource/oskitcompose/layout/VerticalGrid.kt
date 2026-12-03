@@ -8,10 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import kotlin.math.ceil
@@ -20,15 +18,12 @@ import kotlin.math.max
 @Composable
 fun VerticalGrid(
     modifier: Modifier = Modifier,
-    columns: (Constraints) -> Int,
+    columns: Density.(Constraints) -> Int,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.Start,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     contentPadding: PaddingValues = PaddingValues(0.dp),
-    layoutDirection: LayoutDirection = LocalLayoutDirection.current,
     content: @Composable () -> Unit,
 ) {
-    val density = LocalDensity.current
-
     Layout(modifier = modifier, content = content) { measurables, constraints ->
         val placeables = arrayOfNulls<Placeable>(measurables.size)
         val realizedColumns = maxOf(1, columns(constraints))
@@ -67,12 +62,12 @@ fun VerticalGrid(
                 else -> calculatedHeight.coerceAtLeast(constraints.minHeight)
             }
 
-        layout(layoutWidth, layoutHeight) {
-            val yPositions = IntArray(rowCount)
-            with(verticalArrangement) { density.arrange(layoutHeight - vPadding, rowHeights, yPositions) }
+        val yPositions = IntArray(rowCount)
+        val xPositions = IntArray(realizedColumns)
+        val childrenWidths = IntArray(realizedColumns)
 
-            val xPositions = IntArray(realizedColumns)
-            val childrenWidths = IntArray(realizedColumns)
+        layout(layoutWidth, layoutHeight) {
+            with(verticalArrangement) { arrange(layoutHeight - vPadding, rowHeights, yPositions) }
 
             for (i in 0..<rowCount) {
                 for (j in 0..<realizedColumns) {
@@ -81,7 +76,7 @@ fun VerticalGrid(
                 }
 
                 with(horizontalArrangement) {
-                    density.arrange(layoutWidth - hPadding, childrenWidths, layoutDirection, xPositions)
+                    arrange(layoutWidth - hPadding, childrenWidths, layoutDirection, xPositions)
                 }
 
                 for (j in 0..<realizedColumns) {

@@ -69,6 +69,7 @@ import com.outsidesource.oskitcompose.scrollbars.KmpHorizontalScrollbar
 import com.outsidesource.oskitcompose.scrollbars.KmpScrollbarStyle
 import com.outsidesource.oskitcompose.scrollbars.rememberKmpScrollbarAdapter
 import com.outsidesource.oskitkmp.concurrency.KmpDispatchers
+import com.outsidesource.oskitkmp.outcome.unwrapOrNull
 import com.outsidesource.oskitkmp.tuples.Tup2
 import kotlinx.coroutines.withContext
 import okio.buffer
@@ -599,11 +600,9 @@ private suspend fun resolvePainterAndSizeForImage(
 ): Tup2<Painter, DpSize> {
     val painter = when (image.type) {
         is MarkdownImageType.Remote -> {
-            markdownContext.remotePainterCache[image.type.url] ?: run {
-                val painter = kmpUrlImagePainter(image.type.url, density)
-                markdownContext.remotePainterCache[image.type.url] = painter
-                return@run painter
-            }
+            markdownContext.remotePainterCache[image.type.url]
+                ?: kmpUrlImagePainter(image.type.url, density).unwrapOrNull()
+                    ?.also { markdownContext.remotePainterCache[image.type.url] = it }
         }
         is MarkdownImageType.Local -> markdownContext.localPainterCache[image.type.key]
     } ?: ImageLoadErrorPainter(density)
